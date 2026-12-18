@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+dist/
+extension/server/
+.DS_Store
+*.local.json
+.claude/
+
+extension/icon.png
