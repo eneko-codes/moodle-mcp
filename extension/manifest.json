@@ -33,35 +33,35 @@
   "tools": [
     {
       "name": "moodle_status",
-      "description": "Checks whether the stored token still works with one request to the Moodle site (core_webservice_get_site_info). It never returns the token."
+      "description": "Checks that the stored token still works with the Moodle site and reports the site, its release and the person it belongs to."
     },
     {
       "name": "moodle_list_courses",
-      "description": "Lists the allowed courses, the ones confirmed for this server, from the person's enrolments on the site. No tool of this server shows a course outside that list."
+      "description": "Lists the allowed courses, from the person's enrolments on the site."
     },
     {
       "name": "moodle_list_course_contents",
-      "description": "Reads the sections and modules of one allowed course, or one section with 'sectionid', or one module with 'cmid'. Reading does not record a view or change completion."
+      "description": "Reads the sections and modules of one allowed course, or one section or one module of it."
     },
     {
       "name": "moodle_download_file",
-      "description": "Saves one file of an allowed course straight into ~/Downloads under its own name, with a number added before the extension when that name is taken (\"Notes 2.pdf\"). It never overwrites a file and writes nothing to Moodle. The file stays in ~/Downloads until it is deleted there. While it downloads, a hidden temporary file is made in ~/Downloads and removed when the call ends."
+      "description": "Saves one file of an allowed course into ~/Downloads under its own name."
     },
     {
       "name": "moodle_list_assignments",
-      "description": "Lists the assignments of one or every allowed course, or one assignment with 'assignmentid'. It makes one paced request for each assignment on the page, so a call starts no new one after 100 seconds and says it is partial. It never submits or saves anything."
+      "description": "Lists the assignments of one or every allowed course, or one assignment, with the person's submission and grade."
     },
     {
       "name": "moodle_list_quizzes",
-      "description": "Lists the quizzes of one or every allowed course, or one quiz with 'quizid'. It never reads questions or answers, and cannot start, open or review an attempt. It makes one paced request for each quiz on the page, so a call starts no new one after 100 seconds and says it is partial."
+      "description": "Lists the quizzes of one or every allowed course, or one quiz, with the person's attempts."
     },
     {
       "name": "moodle_list_events",
-      "description": "Lists the calendar action events (deadlines, things to do) of the allowed courses, from now on with no end unless 'from_date' and 'to_date' bound them, both included. One date alone runs to the end, so 'to_date' alone starts at the earliest event; with neither, each call starts at its own now."
+      "description": "Lists the calendar action events of the allowed courses, such as deadlines, optionally between two dates."
     },
     {
       "name": "moodle_list_notifications",
-      "description": "Lists your notifications that can be attributed to an allowed course. Reading does not mark them read."
+      "description": "Lists the person's notifications that belong to an allowed course."
     },
     {
       "name": "moodle_list_forums",
@@ -69,27 +69,27 @@
     },
     {
       "name": "moodle_list_forum_discussions",
-      "description": "Lists the discussions of one forum. It cannot post."
+      "description": "Lists the discussions of one forum."
     },
     {
       "name": "moodle_list_discussion_posts",
-      "description": "Lists the posts of one discussion. It does not mark posts read and cannot reply."
+      "description": "Lists the posts of one discussion."
     },
     {
       "name": "moodle_list_conversations",
-      "description": "Lists your message conversations: every private conversation (one to one, and with yourself), which belongs to no course and so is not limited by the allowed courses, and the group conversations of the allowed courses only. It cannot send."
+      "description": "Lists the person's message conversations."
     },
     {
       "name": "moodle_get_conversation",
-      "description": "Reads the messages of one conversation, which is searched for among the most recent conversations, as many as 100 seconds allow. It does not mark messages read and cannot send."
+      "description": "Reads the messages of one conversation."
     },
     {
       "name": "moodle_get_grades",
-      "description": "Reads your grade items in one allowed course."
+      "description": "Reads the person's grade items in one allowed course."
     },
     {
       "name": "moodle_get_profile",
-      "description": "Reads your city and your custom profile fields, or one field with 'shortname'. Nothing else of the profile is read."
+      "description": "Reads the person's city and custom profile fields, or one field."
     }
   ],
   "compatibility": {

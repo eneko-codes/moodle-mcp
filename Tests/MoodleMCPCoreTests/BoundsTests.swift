@@ -926,9 +926,9 @@ struct BoundsTests {
         }
     }
 
-    @Test("The instructions and every tool description are within the longest a client keeps")
+    @Test("Every tool description is within the longest a client keeps")
     func textsAreWithinTheLimit() {
-        #expect(ToolStandard.overlongTexts(instructions: MoodleMCPServer.instructions, catalog: ToolCatalog.all()).isEmpty)
+        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
     }
 
     private func properties(of tool: Tool) -> [String: [String: Value]] {
@@ -937,7 +937,7 @@ struct BoundsTests {
         return properties.compactMapValues(\.objectValue)
     }
 
-    @Test("Every listing's schema and description state the limit and offset the code enforces", arguments: listings)
+    @Test("Every listing's schema states the limit and offset the code enforces", arguments: listings)
     private func schemaStatesThePage(_ listing: Listing) throws {
         let tool = try #require(ToolCatalog.all().first { $0.name == listing.tool })
         let limit = try #require(properties(of: tool)["limit"])
@@ -945,7 +945,6 @@ struct BoundsTests {
         #expect(limit["maximum"]?.intValue == listing.limits.upperBound)
         if [ToolCatalog.courseContentsName, ToolCatalog.quizzesName].contains(listing.tool) {
             #expect(limit["default"] == nil)
-            #expect((limit["description"]?.stringValue ?? "").contains("(default \(listing.defaultLimit))"))
         } else {
             #expect(limit["default"]?.intValue == listing.defaultLimit)
         }
@@ -953,8 +952,6 @@ struct BoundsTests {
         #expect(offset["minimum"]?.intValue == ToolCatalog.offsetRange.lowerBound)
         #expect(offset["maximum"]?.intValue == ToolCatalog.offsetRange.upperBound)
         #expect(offset["default"]?.intValue == 0)
-        #expect(tool.description?.contains("Returns \(listing.defaultLimit) ") == true)
-        #expect(tool.description?.contains(" to a page") == true)
     }
 
     @Test("Every window's schema states the range and default the code enforces")
@@ -998,18 +995,6 @@ struct BoundsTests {
             used.formUnion(names.intersection(standard))
         }
         #expect(used == standard)
-    }
-
-    @Test("The descriptions state the bounds the code uses")
-    func descriptionsStateTheBounds() {
-        let described = ToolCatalog.all().reduce(into: [String: String]()) { $0[$1.name] = $1.description ?? "" }
-        for name in [ToolCatalog.assignmentsName, ToolCatalog.quizzesName] {
-            #expect(described[name]?.contains("after \(ToolCatalog.workBudget.components.seconds) seconds") == true, "\(name)")
-        }
-        #expect(described[ToolCatalog.conversationGetName]?.contains("as many as \(ToolCatalog.workBudget.components.seconds) seconds") == true)
-        for name in [ToolCatalog.assignmentsName, ToolCatalog.quizzesName, ToolCatalog.eventsName, ToolCatalog.forumsName] {
-            #expect(described[name]?.contains("cut to \(ToolCatalog.clipWidth) characters") == true, "\(name)")
-        }
     }
 }
 

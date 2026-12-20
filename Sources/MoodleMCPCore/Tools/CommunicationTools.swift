@@ -123,7 +123,7 @@ extension MoodleTools {
             .discussionPosts,
             [.int("discussionid", discussionID), .value("sortby", "created"), .value("sortdirection", "ASC")])
         guard let courseID = answer["courseid"].int, session.scope.contains(courseID) else {
-            throw .badArgument(name: "discussionid", reason: "discussion \(discussionID) is not in an allowed course.")
+            throw .badArgument(name: "discussionid", reason: "discussion \(discussionID) is not in an allowed course. Call moodle_list_forum_discussions.")
         }
         let posts = answer["posts"].array.sorted {
             ($0["timecreated"].int ?? 0, $0["id"].int ?? 0) < ($1["timecreated"].int ?? 0, $1["id"].int ?? 0)
