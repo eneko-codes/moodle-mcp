@@ -454,6 +454,7 @@ struct CommunicationToolTests {
         let (text, isError) = await call(tools(replies), ToolCatalog.discussionPostsName, ["discussionid": .int(70)])
         #expect(isError)
         #expect(!text.contains("Teacher"))
+        #expect(text.contains("Call moodle_list_forum_discussions."))
     }
 
     @Test("Posts come as plain text with links, HTML apart, attachments without token")

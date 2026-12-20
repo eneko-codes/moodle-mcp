@@ -10,21 +10,21 @@ Not affiliated with, endorsed by, or connected to Moodle Pty Ltd.
 
 | Tool | Effect | What it does |
 |---|---|---|
-| `moodle_status` | read | Checks whether the stored token still works with one request to the Moodle site (core_webservice_get_site_info). It never returns the token. |
-| `moodle_list_courses` | read | Lists the allowed courses, the ones confirmed for this server, from the person's enrolments on the site. No tool of this server shows a course outside that list. |
-| `moodle_list_course_contents` | read | Reads the sections and modules of one allowed course, or one section with 'sectionid', or one module with 'cmid'. Reading does not record a view or change completion. |
-| `moodle_download_file` | create | Saves one file of an allowed course straight into ~/Downloads under its own name, with a number added before the extension when that name is taken ("Notes 2.pdf"). It never overwrites a file and writes nothing to Moodle. The file stays in ~/Downloads until it is deleted there. While it downloads, a hidden temporary file is made in ~/Downloads and removed when the call ends. |
-| `moodle_list_assignments` | read | Lists the assignments of one or every allowed course, or one assignment with 'assignmentid'. It makes one paced request for each assignment on the page, so a call starts no new one after 100 seconds and says it is partial. It never submits or saves anything. |
-| `moodle_list_quizzes` | read | Lists the quizzes of one or every allowed course, or one quiz with 'quizid'. It never reads questions or answers, and cannot start, open or review an attempt. It makes one paced request for each quiz on the page, so a call starts no new one after 100 seconds and says it is partial. |
-| `moodle_list_events` | read | Lists the calendar action events (deadlines, things to do) of the allowed courses, from now on with no end unless 'from_date' and 'to_date' bound them, both included. One date alone runs to the end, so 'to_date' alone starts at the earliest event; with neither, each call starts at its own now. |
-| `moodle_list_notifications` | read | Lists your notifications that can be attributed to an allowed course. Reading does not mark them read. |
+| `moodle_status` | read | Checks that the stored token still works with the Moodle site and reports the site, its release and the person it belongs to. |
+| `moodle_list_courses` | read | Lists the allowed courses, from the person's enrolments on the site. |
+| `moodle_list_course_contents` | read | Reads the sections and modules of one allowed course, or one section or one module of it. |
+| `moodle_download_file` | create | Saves one file of an allowed course into ~/Downloads under its own name. |
+| `moodle_list_assignments` | read | Lists the assignments of one or every allowed course, or one assignment, with the person's submission and grade. |
+| `moodle_list_quizzes` | read | Lists the quizzes of one or every allowed course, or one quiz, with the person's attempts. |
+| `moodle_list_events` | read | Lists the calendar action events of the allowed courses, such as deadlines, optionally between two dates. |
+| `moodle_list_notifications` | read | Lists the person's notifications that belong to an allowed course. |
 | `moodle_list_forums` | read | Lists the forums of one or every allowed course. |
-| `moodle_list_forum_discussions` | read | Lists the discussions of one forum. It cannot post. |
-| `moodle_list_discussion_posts` | read | Lists the posts of one discussion. It does not mark posts read and cannot reply. |
-| `moodle_list_conversations` | read | Lists your message conversations: every private conversation (one to one, and with yourself), which belongs to no course and so is not limited by the allowed courses, and the group conversations of the allowed courses only. It cannot send. |
-| `moodle_get_conversation` | read | Reads the messages of one conversation, which is searched for among the most recent conversations, as many as 100 seconds allow. It does not mark messages read and cannot send. |
-| `moodle_get_grades` | read | Reads your grade items in one allowed course. |
-| `moodle_get_profile` | read | Reads your city and your custom profile fields, or one field with 'shortname'. Nothing else of the profile is read. |
+| `moodle_list_forum_discussions` | read | Lists the discussions of one forum. |
+| `moodle_list_discussion_posts` | read | Lists the posts of one discussion. |
+| `moodle_list_conversations` | read | Lists the person's message conversations. |
+| `moodle_get_conversation` | read | Reads the messages of one conversation. |
+| `moodle_get_grades` | read | Reads the person's grade items in one allowed course. |
+| `moodle_get_profile` | read | Reads the person's city and custom profile fields, or one field. |
 
 Every result names a course, forum, discussion, conversation or file beside its id, and a result that does not hold everything says so in its first lines, with the arguments for the rest. Dates carry the offset of this Mac's time zone.
 

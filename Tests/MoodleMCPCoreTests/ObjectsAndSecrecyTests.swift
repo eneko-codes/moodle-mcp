@@ -53,7 +53,7 @@ private func handle(
 ) async throws -> [String: Value] {
     let handler = MoodleMCPServer.handler(tools: tools, log: log.append)
     let message = ["jsonrpc": Value.string("2.0"), "id": .int(1), "method": "tools/call",
-        "params": .object(["name": .string(name), "arguments": .object(arguments)])]
+        "params": .object(["_meta": ["io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": [:]], "name": .string(name), "arguments": .object(arguments)])]
     let reply = await handler.respond(to: String(decoding: try JSONEncoder().encode(Value.object(message)), as: UTF8.self))
     let text = try #require(reply)
     return try #require(try JSONDecoder().decode(Value.self, from: Data(text.utf8)).objectValue)
