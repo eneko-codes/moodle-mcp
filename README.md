@@ -66,7 +66,7 @@ The token's Keychain item trusts the program that wrote it, and the server reads
 
 So the packaging script signs with the identity in `MCPB_SIGN_IDENTITY` and refuses to run without one. An ad-hoc signature carries no designated requirement: the Keychain would trust only that exact binary, and after every rebuild the server would fail until `import-token` was run again. Moving to another certificate needs one run of `import-token` for the same reason.
 
-`MCPB_BUILD_CHECK=1` makes the script sign ad hoc instead, for a machine with no certificate such as a CI runner. It stages that binary in a temporary folder and writes `dist/moodle-mcp-build-check.mcpb`, leaving your signed binary and bundle alone. That bundle is a build check only: install the one signed with your own identity.
+`MCPB_BUILD_CHECK=1` makes the script sign ad hoc instead, for a machine with no certificate. It stages that binary in a temporary folder and writes `dist/moodle-mcp-build-check.mcpb`, leaving your signed binary and bundle alone. That bundle is a build check only: install the one signed with your own identity.
 
 ### Set up
 
