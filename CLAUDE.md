@@ -15,7 +15,7 @@ Talking to the real site is the owner's call. Ask in chat as an explicit choice,
 
 ## The token
 
-A generic password in the login keychain, service `com.eneko.moodle-mcp`, account from `config.json`. `ConfigurationTests` pins the service name: changing it makes the stored token unreadable and every user log in again. The site URL is in `config.json` too: there is no default site in the code. The token must be readable with nobody at the keyboard, so:
+A generic password in the login keychain, service `com.eneko.moodle-mcp`, account from `config.json`. `RepositoryContentTests` pins the service name: changing it makes the stored token unreadable and every user log in again. The site URL is in `config.json` too: there is no default site in the code. The token must be readable with nobody at the keyboard, so:
 
 - `KeychainTokenStore.readToken` forbids dialogs (`kSecUseAuthenticationUIFail` and `SecKeychainSetUserInteractionAllowed(false)`, both deprecated, both still what the file-based keychain consults). A read the access list does not allow fails with `TOKEN_NEEDS_TRUST` instead of hanging.
 - `writeToken` deletes and re-adds the item, so the program that writes it becomes its trusted application. `login` and `import-token` therefore live in this same binary.

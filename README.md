@@ -1,6 +1,6 @@
 # moodle-mcp
 
-A local MCP server, written in Swift, that gives Claude read-only access to one Moodle site through Moodle's web-service API. It reads your courses' contents, assignments, quizzes, calendar deadlines, forums, notifications, grades and messages. Everything except private messages is limited to the courses you confirm. It ships as a Claude extension, and each of its 15 tools is a permission switch in Claude. The token lives in your login keychain and is never shown to Claude.
+A local MCP server, written in Swift, that gives Claude read-only access to one Moodle site through Moodle's web-service API. It reads your courses' contents, assignments, quizzes, calendar deadlines, forums, notifications, grades and messages. Everything except private messages and your profile fields is limited to the courses you confirm. It ships as a Claude extension, and each of its 15 tools is a permission switch in Claude. The token lives in your login keychain and is never shown to Claude.
 
 It cannot change anything on the site. It cannot start, open or review a quiz attempt, see quiz questions or answers, submit or upload anything, post to a forum, send a message, mark anything as read, or record a view or a completion. The one thing it writes is a file saved into your Downloads folder.
 
@@ -38,14 +38,14 @@ The server runs inside the macOS App Sandbox, with the entitlements in `Resource
 
 - It connects to the Moodle site you logged in to, over https, and follows a redirect only within the same host and port. The sandbox cannot narrow a network entitlement to one address; the code does.
 - It reads the token from your login keychain, with no dialog, and never writes it except from the `login` and `import-token` commands you run in Terminal.
-- It writes files only into `~/Downloads`, through `moodle_download_file`, and never over an existing file.
+- Apart from its log and settings, it writes files only into `~/Downloads`, through `moodle_download_file`, and never over an existing file.
 - Its settings, `config.json`, live in the sandbox container's own Application Support folder, which needs no entitlement.
 
 macOS asks for one permission, the first time a download reaches Downloads: Files & Folders. If the answer was no, turn Downloads on for `moodle-mcp` under System Settings, Privacy & Security, Files & Folders. The error says so.
 
 ## Log
 
-Every call is logged to `~/Library/Logs/codes.eneko.mcp/moodle-mcp-<date>.jsonl`, one JSON object a line, readable by your account only and kept for 90 days. A line holds the time, the server and its version, the tool, its effect, the kind of object, the name and id of each course, forum, discussion, conversation, assignment or file it touched (names cut to 60 characters), how many there were, the outcome, the kind of error and the duration. It never holds a message, a text, the value of an argument, a URL or the token.
+Every call is logged to `~/Library/Logs/codes.eneko.mcp/moodle-mcp-<date>.jsonl`, one JSON object a line, readable by your account only and kept for 90 days. A line holds the time, the server and its version, the tool, its effect, the kind of object, the name and id of each course, section, module, assignment, quiz, event, forum, discussion, post, conversation, notification, grade item, profile field or file it touched (names cut to 60 characters), how many there were, the outcome, the kind of error and the duration. It never holds a message, a text, the value of an argument, a URL or the token.
 
 ## Install
 
