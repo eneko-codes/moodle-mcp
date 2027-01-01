@@ -150,6 +150,9 @@ extension MoodleTools {
         let courseID = try arguments.requiredIdentifier("courseid")
         let raw = try arguments.requiredString("url")
         try session.scope.validate(courseID)
+        guard let folder = folders.destination else {
+            throw .configuration(ChosenFolders.noneChosen(prefix: ToolCatalog.prefix))
+        }
         let courseObject = try await courseObject(courseID)
         concerning(courseObject)
         guard let url = URL(string: raw) else {
@@ -165,10 +168,10 @@ extension MoodleTools {
 
         let wanted = Self.safeName(url.lastPathComponent.removingPercentEncoding ?? url.lastPathComponent) ?? "file"
         concerning(courseObject, TouchedObject(name: Redaction.scrub(wanted)))
-        let part = try await session.client.downloadFile(url, into: downloadsRoot)
+        let part = try await session.client.downloadFile(url, into: folder)
         defer { MoodleClient.discard(part) }
         let file = try Self.measure(part)
-        let saved = try Self.save(part, named: wanted, in: downloadsRoot)
+        let saved = try Self.save(part, named: wanted, in: folder)
         let text = try Output.json(Out.object([
             "course": .object(["id": .int(courseID), "fullname": .string(courseObject.name)]),
             "name": .string(saved.name), "path": .string(saved.path), "size_bytes": .int(file.size),
@@ -223,7 +226,7 @@ extension MoodleTools {
             switch renameExclusively(part, to: target) {
             case 0: return (candidate, target.path)
             case EEXIST: continue
-            case EPERM, EACCES: throw .configuration(downloadsRefused)
+            case EPERM, EACCES: throw refusal(of: target)
             default: throw .configuration("The file could not be saved as \(target.path).")
             }
         }
@@ -232,10 +235,9 @@ extension MoodleTools {
 
     static let mostNumbers = 1000
 
-    static let downloadsRefused = """
-        macOS refused access to the Downloads folder. In System Settings, Privacy & Security, Files & Folders, \
-        turn on Downloads for moodle-mcp, then ask again.
-        """
+    static func refusal(of file: URL, folders: ChosenFolders = .shared) -> MoodleError {
+        .configuration(folders.refusal(path: file.path, prefix: ToolCatalog.prefix))
+    }
 
     static func numbered(_ name: String, _ number: Int) -> String {
         guard number > 1 else { return name }

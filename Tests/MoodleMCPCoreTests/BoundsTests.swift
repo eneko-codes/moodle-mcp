@@ -86,7 +86,7 @@ struct BoundsTests {
                 siteURL: testSite, tokenStore: FakeTokenStore(), transport: transport,
                 minimumInterval: .zero, retryDelay: .zero, sleep: { _ in })
             return testTools(
-                MoodleSession(client: client, scope: CourseScope(allowed: allowed(count))), downloads: scratchDownloads(),
+                MoodleSession(client: client, scope: CourseScope(allowed: allowed(count))), folder: scratchFolder(),
                 workBudget: workBudget)
         }
 
@@ -600,7 +600,7 @@ struct BoundsTests {
         let client = MoodleClient(
             siteURL: testSite, tokenStore: FakeTokenStore(), transport: transport, minimumInterval: .zero,
             retryDelay: .zero, sleep: { _ in })
-        let tools = testTools(MoodleSession(client: client, scope: CourseScope(allowed: [9001])), downloads: scratchDownloads())
+        let tools = testTools(MoodleSession(client: client, scope: CourseScope(allowed: [9001])), folder: scratchFolder())
         let far = await call(tools, ToolCatalog.conversationGetName, ["conversationid": 780])
         #expect(!far.isError && far.text.contains("Hello"), "\(far.text.prefix(300))")
         let hidden = await call(tools, ToolCatalog.conversationGetName, ["conversationid": 90])
@@ -609,7 +609,7 @@ struct BoundsTests {
         #expect(absent.isError && absent.text.contains("is not one this server shows"))
 
         let spent = testTools(
-            MoodleSession(client: client, scope: CourseScope(allowed: [9001])), downloads: scratchDownloads(), workBudget: .zero)
+            MoodleSession(client: client, scope: CourseScope(allowed: [9001])), folder: scratchFolder(), workBudget: .zero)
         let stopped = await call(spent, ToolCatalog.conversationGetName, ["conversationid": 780])
         #expect(
             stopped.isError
@@ -809,7 +809,7 @@ struct BoundsTests {
         let client = MoodleClient(
             siteURL: testSite, tokenStore: FakeTokenStore(), transport: transport, minimumInterval: .zero,
             retryDelay: .zero, sleep: { _ in })
-        let tools = testTools(MoodleSession(client: client, scope: CourseScope(allowed: [9001])), downloads: scratchDownloads())
+        let tools = testTools(MoodleSession(client: client, scope: CourseScope(allowed: [9001])), folder: scratchFolder())
         _ = await call(tools, ToolCatalog.eventsName, ["from_date": "2026-11-20", "to_date": "2026-11-20"])
         _ = await call(tools, ToolCatalog.eventsName, ["to_date": "2026-11-20T09:00"])
         _ = await call(tools, ToolCatalog.eventsName, ["from_date": "2026-11-20T09:00:00+01:00"])
@@ -850,7 +850,7 @@ struct BoundsTests {
         let client = MoodleClient(
             siteURL: testSite, tokenStore: FakeTokenStore(), transport: transport, minimumInterval: .zero,
             retryDelay: .zero, sleep: { _ in })
-        let tools = testTools(MoodleSession(client: client, scope: CourseScope(allowed: [9001])), downloads: scratchDownloads())
+        let tools = testTools(MoodleSession(client: client, scope: CourseScope(allowed: [9001])), folder: scratchFolder())
         let result = await call(tools, ToolCatalog.conversationsName)
         #expect(result.text.hasPrefix("1 of these conversations are group conversations of other courses and are never shown.\n\n"), "\(result.text.prefix(300))")
         #expect(result.text.contains(Self.marker(0)) && !result.text.contains(Self.marker(1)))
@@ -881,7 +881,7 @@ struct BoundsTests {
             siteURL: testSite, tokenStore: FakeTokenStore(), transport: transport, minimumInterval: .zero,
             retryDelay: .zero, sleep: { _ in })
         let session = MoodleSession(client: client, scope: CourseScope(allowed: [9001]))
-        let tools = testTools(session, downloads: scratchDownloads(), callTimeLimit: .milliseconds(100))
+        let tools = testTools(session, folder: scratchFolder(), callTimeLimit: .milliseconds(100))
         let read = await call(tools, ToolCatalog.coursesName)
         #expect(read.isError && read.text.hasPrefix("TIMED_OUT: The call did not finish within 0 seconds"))
         #expect(read.text.contains("Nothing was changed"))

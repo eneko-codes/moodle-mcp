@@ -39,9 +39,10 @@ struct StatusReport: Encodable {
     let name: String?
     let missingFunctions: [String]?
     let allowedCourseCount: Int
+    let folders: String
 
     enum CodingKeys: String, CodingKey {
-        case server, site, error, userid, name
+        case server, site, error, userid, name, folders
         case serverVersion = "server_version"
         case binaryPath = "binary_path"
         case tokenValid = "token_valid"

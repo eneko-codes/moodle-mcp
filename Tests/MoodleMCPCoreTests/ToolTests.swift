@@ -144,10 +144,10 @@ func temporaryDirectory() throws -> URL {
     return url
 }
 
-func tools(_ transport: FakeTransport, downloads: URL? = nil) -> MoodleTools {
+func tools(_ transport: FakeTransport, folder: URL? = nil) -> MoodleTools {
     testTools(
         MoodleSession(client: makeClient(transport), scope: CourseScope(allowed: [9001, 9002])),
-        downloads: downloads ?? scratchDownloads())
+        folder: folder ?? scratchFolder())
 }
 
 func call(_ tools: MoodleTools, _ name: String, _ arguments: [String: Value] = [:]) async -> (text: String, isError: Bool) {
@@ -184,9 +184,9 @@ struct EveryToolTests {
         }
     }
 
-    @Test("The calls above reach every tool of the catalogue but the download, which has its own tests")
+    @Test("The calls above reach every tool of the catalogue but the download and the folder choice, which have their own tests")
     func catalogueComplete() {
-        #expect(Set(Self.calls.map(\.0)).union([ToolCatalog.fileDownloadName]) == Set(ToolCatalog.all().map(\.name)))
+        #expect(Set(Self.calls.map(\.0)).union([ToolCatalog.fileDownloadName, "moodle_choose_folder"]) == Set(ToolCatalog.all().map(\.name)))
         #expect(Self.calls.count == Set(Self.calls.map(\.0)).count)
     }
 
@@ -227,13 +227,13 @@ struct CourseToolTests {
         #expect(await transport.sent.isEmpty)
     }
 
-    @Test("A file of the course is saved straight into Downloads; the token goes only to the download")
+    @Test("A file of the course is saved straight into the chosen folder; the token goes only to the download")
     func download() async throws {
         let transport = try fullTransport()
         await transport.setFile("/webservice/pluginfile.php/501/mod_resource/content/1/Unit 1.pdf", Data("PDF".utf8))
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
-        let tools = tools(transport, downloads: root)
+        let tools = tools(transport, folder: root)
         let url = Redaction.stripToken(from: Answers.tokenURL)
         let (text, isError) = await call(tools, ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
         #expect(!isError, "\(text)")
@@ -262,7 +262,7 @@ struct CourseToolTests {
         try Data("ODF".utf8).write(to: root.appendingPathComponent("Unit 1.pdf"))
         let url = Redaction.stripToken(from: Answers.tokenURL)
         let (text, isError) = await call(
-            tools(transport, downloads: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
+            tools(transport, folder: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
         #expect(!isError, "\(text)")
         #expect(try Data(contentsOf: root.appendingPathComponent("Unit 1.pdf")) == Data("ODF".utf8))
         #expect(try Data(contentsOf: root.appendingPathComponent("Unit 1 2.pdf")) == Data("PDF".utf8))
@@ -278,7 +278,7 @@ struct CourseToolTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let url = "https://moodle.example.test/webservice/pluginfile.php/501/mod_resource/content/1/data.json"
         let (text, isError) = await call(
-            tools(transport, downloads: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
+            tools(transport, folder: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
         #expect(!isError, "\(text)")
         #expect(try Data(contentsOf: root.appendingPathComponent("data.json")) == body)
         #expect(text.contains("\"size_bytes\" : \(body.count)"))
@@ -303,23 +303,46 @@ struct CourseToolTests {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let url = "https://moodle.example.test/webservice/pluginfile.php/501/mod_resource/content/1/missing.pdf"
-        let (text, isError) = await call(tools(try fullTransport(), downloads: root), ToolCatalog.fileDownloadName,
+        let (text, isError) = await call(tools(try fullTransport(), folder: root), ToolCatalog.fileDownloadName,
                                          ["courseid": .int(9001), "url": .string(url)])
         #expect(isError && text.hasPrefix("MOODLE_EXCEPTION"), "\(text)")
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("missing.pdf").path))
     }
 
-    @Test("The download is written straight into the downloads folder, and a refusal leaves nothing there")
-    func downloadWritesOnlyInTheDownloadsFolder() async throws {
+    @Test("The download is written straight into the chosen folder, and a refusal leaves nothing there")
+    func downloadWritesOnlyInTheChosenFolder() async throws {
         let transport = try fullTransport()
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let url = "https://moodle.example.test/webservice/pluginfile.php/501/mod_resource/content/1/missing.pdf"
         let (text, isError) = await call(
-            tools(transport, downloads: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
+            tools(transport, folder: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
         #expect(isError, "\(text)")
-        #expect(await transport.downloadFolders == [root])
+        #expect(await transport.downloadFolders.map(\.path) == [root.path])
         #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).isEmpty)
+    }
+
+    @Test("With no folder chosen nothing is asked of the site, and the error and the status name the tool that opens the panel")
+    func downloadWithoutAFolder() async throws {
+        let transport = try fullTransport()
+        let session = MoodleSession(client: makeClient(transport), scope: CourseScope(allowed: [9001]))
+        let tools = MoodleTools(session: session, folders: ChosenFolders(paths: [], canWrite: true))
+        let (text, isError) = await call(
+            tools, ToolCatalog.fileDownloadName,
+            ["courseid": .int(9001), "url": .string(Redaction.stripToken(from: Answers.tokenURL))])
+        #expect(isError && text.contains(ChosenFolders.noneChosen(prefix: "moodle")), "\(text)")
+        #expect(await transport.downloads.isEmpty)
+        let (status, _) = await call(tools, ToolCatalog.statusName)
+        #expect(status.contains("No folder is chosen yet") && status.contains("moodle_choose_folder"))
+    }
+
+    @Test("A refusal by macOS says what to do about the folder")
+    func refusedFolder() {
+        let folders = ChosenFolders(paths: ["/Users/user/Work"], canWrite: true)
+        let inside = MoodleTools.refusal(of: URL(filePath: "/Users/user/Work/a.pdf"), folders: folders).message
+        #expect(inside.contains("Files & Folders") && !inside.contains("moodle_choose_folder"))
+        let outside = MoodleTools.refusal(of: URL(filePath: "/Users/user/Other/a.pdf"), folders: folders).message
+        #expect(outside.contains("moodle_choose_folder"))
     }
 
     @Test("A file of another allowed course is refused under this course's id, without downloading")
@@ -330,11 +353,11 @@ struct CourseToolTests {
         let url = "https://moodle.example.test/webservice/pluginfile.php/601/mod_resource/content/1/guide.pdf"
         await transport.setFile("/webservice/pluginfile.php/601/mod_resource/content/1/guide.pdf", Data("PDF".utf8))
         let (text, isError) = await call(
-            tools(transport, downloads: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
+            tools(transport, folder: root), ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(url)])
         #expect(isError && text.contains("that file does not belong to a module of course 9001"), "\(text)")
         #expect(await transport.downloads.isEmpty)
         let (own, ownError) = await call(
-            tools(transport, downloads: root), ToolCatalog.fileDownloadName, ["courseid": .int(9002), "url": .string(url)])
+            tools(transport, folder: root), ToolCatalog.fileDownloadName, ["courseid": .int(9002), "url": .string(url)])
         #expect(!ownError, "\(own)")
         #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent("guide.pdf").path))
     }
@@ -382,7 +405,7 @@ struct CourseToolTests {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let (text, isError) = await call(
-            tools(transport, downloads: root), ToolCatalog.fileDownloadName,
+            tools(transport, folder: root), ToolCatalog.fileDownloadName,
             ["courseid": .int(9001), "url": .string(Redaction.stripToken(from: Answers.tokenURL))])
         #expect(!isError, "\(text)")
         let asked = await transport.sent.filter { $0.fields["wsfunction"] == "core_course_get_contents" }

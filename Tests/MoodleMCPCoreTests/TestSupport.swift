@@ -90,16 +90,16 @@ func deliver(_ body: Data, status: Int = 200, contentType: String?, into directo
     }
 }
 
-func scratchDownloads() -> URL {
-    FileManager.default.temporaryDirectory.appendingPathComponent("moodle-mcp-tests-downloads-\(UUID().uuidString)")
+func scratchFolder() -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("moodle-mcp-tests-folder-\(UUID().uuidString)")
 }
 
 func testTools(
-    _ session: MoodleSession, downloads: URL, callTimeLimit: Duration = ToolCatalog.callTimeLimit,
+    _ session: MoodleSession, folder: URL, callTimeLimit: Duration = ToolCatalog.callTimeLimit,
     workBudget: Duration = ToolCatalog.workBudget
 ) -> MoodleTools {
     MoodleTools(
-        session: session, binaryPath: "/Users/user/moodle-mcp", downloadsRoot: downloads,
+        session: session, binaryPath: "/Users/user/moodle-mcp", folders: ChosenFolders(paths: [folder.path], canWrite: true),
         callTimeLimit: callTimeLimit, workBudget: workBudget)
 }
 
@@ -112,7 +112,7 @@ func makeClient(_ transport: FakeTransport, store: any TokenStore = FakeTokenSto
 }
 
 func makeTools(_ transport: FakeTransport, allowed: Set<Int> = [9001, 9002]) -> MoodleTools {
-    testTools(MoodleSession(client: makeClient(transport), scope: CourseScope(allowed: allowed)), downloads: scratchDownloads())
+    testTools(MoodleSession(client: makeClient(transport), scope: CourseScope(allowed: allowed)), folder: scratchFolder())
 }
 
 func standardTransport() throws -> FakeTransport {

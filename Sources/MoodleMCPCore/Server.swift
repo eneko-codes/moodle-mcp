@@ -3,7 +3,7 @@ import Foundation
 public enum MoodleMCPServer {
 
     public static let name = "moodle-mcp"
-    public static let version = "2.0.1"
+    public static let version = "3.0.0"
 
     public static func run(configurationURL: URL = Configuration.defaultURL) async throws(MoodleError) {
         let source = try SessionSource(configurationURL: configurationURL)
@@ -15,7 +15,7 @@ public enum MoodleMCPServer {
     public static func handler(tools: MoodleTools, log: @escaping @Sendable (String) -> Void) -> MCPHandler {
         MCPHandler(
             name: name, version: version,
-            catalog: ToolCatalog.all(), tools: tools, log: log)
+            catalog: ToolCatalog.all(), tools: FolderChoosing(tools, server: name), log: log)
     }
 
     public static func makeSession(configuration: Configuration) -> MoodleSession {
