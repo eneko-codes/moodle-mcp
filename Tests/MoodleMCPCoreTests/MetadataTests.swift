@@ -110,7 +110,7 @@ struct DiagnosticsTests {
     @Test("An unconfigured server still starts and says what is missing")
     func unconfigured() async throws {
         let session = MoodleMCPServer.makeSession(configuration: Configuration())
-        let (text, isError) = await call(testTools(session, downloads: scratchDownloads()), ToolCatalog.statusName)
+        let (text, isError) = await call(testTools(session, folder: scratchFolder()), ToolCatalog.statusName)
         #expect(!isError)
         #expect(text.contains(MoodleTools.terminalCommand("login")))
     }

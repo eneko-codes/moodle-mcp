@@ -2,6 +2,8 @@ import Foundation
 
 public enum ToolCatalog {
 
+    static let prefix = "moodle"
+
     public static let statusName = "moodle_status"
     public static let coursesName = "moodle_list_courses"
     public static let courseContentsName = "moodle_list_course_contents"
@@ -68,6 +70,7 @@ public enum ToolCatalog {
 
     public static func all() -> [Tool] {
         [
+            ChosenFolders.tool(prefix: prefix),
             status, courses, courseContents, fileDownload, assignments, quizzes, events, notifications, forums,
             forumDiscussions, discussionPosts, conversations, conversationGet, grades, profile,
         ]
@@ -173,7 +176,7 @@ public enum ToolCatalog {
     static let fileDownload = Tool(
         name: fileDownloadName,
         title: "Download a course file",
-        description: "Saves one file of an allowed course into ~/Downloads under its own name.",
+        description: "Saves one file of an allowed course into the chosen folder under its own name.",
         inputSchema: object(
             properties: [
                 "courseid": courseID,
@@ -182,7 +185,7 @@ public enum ToolCatalog {
         annotations: .init(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true),
         effect: .create, on: "file",
         unconfirmedBecause:
-            "Creates one new file in Downloads under its own name, numbered when that name is taken: nothing is overwritten and nothing on the site changes."
+            "Creates one new file in the chosen folder under its own name, numbered when that name is taken: nothing is overwritten and nothing on the site changes."
     )
 
     static let assignments = Tool(

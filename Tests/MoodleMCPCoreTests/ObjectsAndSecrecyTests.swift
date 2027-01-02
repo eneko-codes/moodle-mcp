@@ -39,13 +39,13 @@ actor LeakingTransport: HTTPTransport {
 private let downloadURL = "https://moodle.example.test/pluginfile.php/501/mod_resource/content/1/Unit%201.pdf"
 
 private func logged(
-    _ transport: any HTTPTransport, downloads: URL, log: LogLines
+    _ transport: any HTTPTransport, folder: URL, log: LogLines
 ) -> MoodleTools {
     let client = MoodleClient(
         siteURL: testSite, tokenStore: FakeTokenStore(), transport: transport, minimumInterval: .zero,
         retryDelay: .zero, sleep: { _ in })
     return testTools(
-        MoodleSession(client: client, scope: CourseScope(allowed: [9001, 9002])), downloads: downloads)
+        MoodleSession(client: client, scope: CourseScope(allowed: [9001, 9002])), folder: folder)
 }
 
 private func handle(
@@ -78,7 +78,7 @@ struct DownloadSecrecyTests {
         let log = LogLines()
         let reply = try await handle(
             ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(downloadURL)],
-            on: logged(transport, downloads: root, log: log), log: log)
+            on: logged(transport, folder: root, log: log), log: log)
         let everything = String(decoding: try JSONEncoder().encode(Value.object(reply)), as: UTF8.self) + log.lines.joined()
         #expect(reply["result"]?.objectValue?["isError"]?.boolValue == true)
         #expect(!everything.contains(fakeToken))
@@ -96,7 +96,7 @@ struct DownloadSecrecyTests {
         let log = LogLines()
         let reply = try await handle(
             ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(downloadURL)],
-            on: logged(fake, downloads: root, log: log), log: log)
+            on: logged(fake, folder: root, log: log), log: log)
         let result = try #require(reply["result"]?.objectValue)
         #expect(result["isError"]?.boolValue == false)
         let text = try #require(result["content"]?.arrayValue?.first?.objectValue?["text"]?.stringValue)
@@ -121,7 +121,7 @@ struct DownloadSecrecyTests {
         let log = LogLines()
         let reply = try await handle(
             ToolCatalog.fileDownloadName, ["courseid": .int(9001), "url": .string(downloadURL)],
-            on: logged(transport, downloads: root, log: log), log: log)
+            on: logged(transport, folder: root, log: log), log: log)
         let text = try #require(reply["result"]?.objectValue?["content"]?.arrayValue?.first?.objectValue?["text"]?.stringValue)
         #expect(text.contains("the transfer timed out before the file arrived"))
         #expect(!text.contains("URLError"))
@@ -135,7 +135,7 @@ struct DownloadSecrecyTests {
         let reply = try await handle(
             ToolCatalog.fileDownloadName,
             ["courseid": .int(9001), "url": .string("not a url?token=\(fakeToken)")],
-            on: logged(try fullTransport(), downloads: root, log: log), log: log)
+            on: logged(try fullTransport(), folder: root, log: log), log: log)
         let everything = String(decoding: try JSONEncoder().encode(Value.object(reply)), as: UTF8.self) + log.lines.joined()
         #expect(!everything.contains(fakeToken))
     }
@@ -257,13 +257,14 @@ struct RepositoryContentTests {
         #expect(Configuration.defaultURL == support.appendingPathComponent("moodle-mcp/config.json"))
     }
 
-    @Test("The sandbox grants the network, the Downloads folder and the log folder, and nothing else")
+    @Test("The sandbox grants the network, the folders the person chooses and the log folder, and nothing else")
     func entitlements() throws {
         let data = try Data(contentsOf: Self.root.appendingPathComponent("Resources/entitlements.plist"))
         let granted = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
         #expect(Set(granted.keys) == [
             "com.apple.security.app-sandbox", "com.apple.security.network.client",
-            "com.apple.security.files.downloads.read-write",
+            "com.apple.security.files.user-selected.read-write",
+            "com.apple.security.files.bookmarks.app-scope",
             "com.apple.security.temporary-exception.files.home-relative-path.read-write",
         ])
         #expect(
