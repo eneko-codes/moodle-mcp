@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "moodle-mcp",
-    platforms: [.macOS(.v15)],
+    platforms: [.macOS("27.3")],
     targets: [
         .target(name: "MoodleMCPCore"),
         .executableTarget(

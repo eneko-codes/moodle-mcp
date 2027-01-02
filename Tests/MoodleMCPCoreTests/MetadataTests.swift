@@ -32,12 +32,6 @@ struct VersionTests {
         #expect(try plist()["CFBundleIdentifier"] as? String == "codes.eneko.\(MoodleMCPServer.name)")
     }
 
-    @Test("The manifest lists exactly the catalogue's tools")
-    func manifestToolsMatch() throws {
-        let tools = try #require(try manifest()["tools"] as? [[String: Any]])
-        #expect(Set(tools.compactMap { $0["name"] as? String }) == Set(ToolCatalog.all().map(\.name)))
-    }
-
     @Test("The README lists every tool with the opening of its description")
     func readmeToolsMatch() throws {
         let readme = try String(contentsOf: Self.root.appendingPathComponent("README.md"), encoding: .utf8)

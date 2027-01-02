@@ -52,7 +52,7 @@ Every call is logged to `~/Library/Logs/codes.eneko.mcp/moodle-mcp-<date>.jsonl`
 
 ### Requirements
 
-- macOS 15 or later on Apple silicon.
+- macOS 27.3 or later on Apple silicon.
 - Xcode or the Swift 6 toolchain, to build it.
 - An Apple Development or Developer ID signing identity. An ad-hoc signature will not do; see Signing.
 - A Moodle site that has web services and the mobile app service (`moodle_mobile_app`) turned on, and your account on it. If the official Moodle app can log in to your site, this server can too.
@@ -71,10 +71,10 @@ So the packaging script signs with the identity in `MCPB_SIGN_IDENTITY` and refu
 
 ### Set up
 
-Run these in Terminal, with the binary Claude installed:
+Run these in Terminal, with the binary Claude runs: `moodle_status` gives its path as `binary_path`, before the first login too.
 
 ```bash
-BIN="$HOME/Library/Application Support/Claude/Claude Extensions/local.mcpb.eneko-codes.moodle-mcp/server/moodle-mcp"
+BIN="<binary_path>"
 "$BIN" login
 "$BIN" selftest --discover --category <id>
 "$BIN" selftest

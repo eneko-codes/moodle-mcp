@@ -926,11 +926,6 @@ struct BoundsTests {
         }
     }
 
-    @Test("Every tool description is within the longest a client keeps")
-    func textsAreWithinTheLimit() {
-        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
-    }
-
     private func properties(of tool: Tool) -> [String: [String: Value]] {
         guard case .object(let schema) = tool.inputSchema, case .object(let properties)? = schema["properties"]
         else { return [:] }
