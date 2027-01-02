@@ -221,7 +221,7 @@ final class DownloadWriter: @unchecked Sendable {
             }
             try handle?.write(contentsOf: data)
         } catch let error as POSIXError where error.code == .EPERM || error.code == .EACCES {
-            throw .configuration(MoodleTools.downloadsRefused)
+            throw MoodleTools.refusal(of: directory)
         } catch {
             throw .configuration("The file could not be written under \(directory.path).")
         }

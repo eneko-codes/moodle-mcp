@@ -13,34 +13,30 @@ public struct MoodleTools: ToolHandler {
     let source: SessionSource
     var session: MoodleSession { source.current }
     private let binaryPath: String
-    let downloadsRoot: URL
+    let folders: ChosenFolders
     let callTimeLimit: Duration
     let workBudget: Duration
 
     public init(
         session: MoodleSession, binaryPath: String = MoodleTools.currentBinaryPath,
-        downloadsRoot: URL = MoodleTools.defaultDownloadsRoot,
+        folders: ChosenFolders = .shared,
         callTimeLimit: Duration = ToolCatalog.callTimeLimit, workBudget: Duration = ToolCatalog.workBudget
     ) {
         self.init(
-            source: SessionSource(fixed: session), binaryPath: binaryPath, downloadsRoot: downloadsRoot,
+            source: SessionSource(fixed: session), binaryPath: binaryPath, folders: folders,
             callTimeLimit: callTimeLimit, workBudget: workBudget)
     }
 
     public init(
         source: SessionSource, binaryPath: String = MoodleTools.currentBinaryPath,
-        downloadsRoot: URL = MoodleTools.defaultDownloadsRoot,
+        folders: ChosenFolders = .shared,
         callTimeLimit: Duration = ToolCatalog.callTimeLimit, workBudget: Duration = ToolCatalog.workBudget
     ) {
         self.source = source
         self.binaryPath = binaryPath
-        self.downloadsRoot = downloadsRoot
+        self.folders = folders
         self.callTimeLimit = callTimeLimit
         self.workBudget = workBudget
-    }
-
-    public static var defaultDownloadsRoot: URL {
-        UserHome.url.appendingPathComponent("Downloads", isDirectory: true)
     }
 
     public static func terminalCommand(_ subcommand: String) -> String {
@@ -124,6 +120,7 @@ public struct MoodleTools: ToolHandler {
 
     private func status() async throws(MoodleError) -> Answer {
         let scope = session.scope
+        let access = folders.summary + " \(ToolCatalog.prefix)\(ChosenFolders.toolSuffix) lets the person choose one."
         let report: StatusReport
         do {
             let info = try await session.siteInfo(refresh: true)
@@ -131,13 +128,13 @@ public struct MoodleTools: ToolHandler {
                 server: MoodleMCPServer.name, serverVersion: MoodleMCPServer.version, binaryPath: binaryPath,
                 site: session.client.siteURL.absoluteString, tokenValid: true, error: nil,
                 moodleRelease: info.release, userid: info.userid, name: info.fullname,
-                missingFunctions: info.missingFunctions, allowedCourseCount: scope.allowed.count)
+                missingFunctions: info.missingFunctions, allowedCourseCount: scope.allowed.count, folders: access)
         } catch {
             report = StatusReport(
                 server: MoodleMCPServer.name, serverVersion: MoodleMCPServer.version, binaryPath: binaryPath,
                 site: session.client.siteURL.absoluteString, tokenValid: false, error: error.message,
                 moodleRelease: nil, userid: nil, name: nil, missingFunctions: nil,
-                allowedCourseCount: scope.allowed.count)
+                allowedCourseCount: scope.allowed.count, folders: access)
         }
         return Answer(try Output.json(report), objects: [])
     }

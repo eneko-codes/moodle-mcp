@@ -47,10 +47,10 @@ struct FunctionAllowListTests {
         #expect(WebServiceFunction(rawValue: "core_course_get_categories") == nil)
     }
 
-    @Test("The catalogue has no generic call tool; every tool but moodle_download_file is read-only")
+    @Test("The catalogue has no generic call tool; every tool but the download and the folder choice is read-only")
     func catalogueIsReadOnly() {
         for tool in ToolCatalog.all() {
-            #expect(tool.annotations.readOnlyHint == (tool.name != ToolCatalog.fileDownloadName), "\(tool.name)")
+            #expect(tool.annotations.readOnlyHint == ![ToolCatalog.fileDownloadName, "moodle_choose_folder"].contains(tool.name), "\(tool.name)")
             #expect(tool.annotations.destructiveHint == false, "\(tool.name)")
             #expect(!tool.name.contains("call") && !tool.name.contains("function"), "\(tool.name)")
         }

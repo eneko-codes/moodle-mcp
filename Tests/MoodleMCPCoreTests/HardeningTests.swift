@@ -60,7 +60,7 @@ struct HardeningTests {
         let root = try temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
         let url = "https://moodle.example.test/pluginfile.php/501/mod_resource/content/1/x.pdf?reply=1&sesskey=a#frag"
-        let (text, isError) = await call(tools(transport, downloads: root), ToolCatalog.fileDownloadName,
+        let (text, isError) = await call(tools(transport, folder: root), ToolCatalog.fileDownloadName,
                                          ["courseid": .int(9001), "url": .string(url)])
         #expect(!isError, "\(text)")
         let fetched = try #require(await transport.downloads.first)

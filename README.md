@@ -1,8 +1,8 @@
 # moodle-mcp
 
-A local MCP server, written in Swift, that gives Claude read-only access to one Moodle site through Moodle's web-service API. It reads your courses' contents, assignments, quizzes, calendar deadlines, forums, notifications, grades and messages. Everything except private messages is limited to the courses you confirm. It ships as a Claude extension, and each of its 15 tools is a permission switch in Claude. The token lives in your login keychain and is never shown to Claude.
+A local MCP server, written in Swift, that gives Claude read-only access to one Moodle site through Moodle's web-service API. It reads your courses' contents, assignments, quizzes, calendar deadlines, forums, notifications, grades and messages. Everything except private messages is limited to the courses you confirm. It ships as a Claude extension, and each of its 16 tools is a permission switch in Claude. The token lives in your login keychain and is never shown to Claude.
 
-It cannot change anything on the site. It cannot start, open or review a quiz attempt, see quiz questions or answers, submit or upload anything, post to a forum, send a message, mark anything as read, or record a view or a completion. The one thing it writes is a file saved into your Downloads folder.
+It cannot change anything on the site. It cannot start, open or review a quiz attempt, see quiz questions or answers, submit or upload anything, post to a forum, send a message, mark anything as read, or record a view or a completion. The one thing it writes is a file saved into a folder you choose.
 
 Not affiliated with, endorsed by, or connected to Moodle Pty Ltd.
 
@@ -11,9 +11,10 @@ Not affiliated with, endorsed by, or connected to Moodle Pty Ltd.
 | Tool | Effect | What it does |
 |---|---|---|
 | `moodle_status` | read | Checks that the stored token still works with the Moodle site and reports the site, its release and the person it belongs to. |
+| `moodle_choose_folder` | update | Opens the macOS folder panel, where the person picks the folders this server may use. |
 | `moodle_list_courses` | read | Lists the allowed courses, from the person's enrolments on the site. |
 | `moodle_list_course_contents` | read | Reads the sections and modules of one allowed course, or one section or one module of it. |
-| `moodle_download_file` | create | Saves one file of an allowed course into ~/Downloads under its own name. |
+| `moodle_download_file` | create | Saves one file of an allowed course into the chosen folder under its own name. |
 | `moodle_list_assignments` | read | Lists the assignments of one or every allowed course, or one assignment, with the person's submission and grade. |
 | `moodle_list_quizzes` | read | Lists the quizzes of one or every allowed course, or one quiz, with the person's attempts. |
 | `moodle_list_events` | read | Lists the calendar action events of the allowed courses, such as deadlines, optionally between two dates. |
@@ -38,10 +39,10 @@ The server runs inside the macOS App Sandbox, with the entitlements in `Resource
 
 - It connects to the Moodle site you logged in to, over https, and follows a redirect only within the same host and port. The sandbox cannot narrow a network entitlement to one address; the code does.
 - It reads the token from your login keychain, with no dialog, and never writes it except from the `login` and `import-token` commands you run in Terminal.
-- It writes files only into `~/Downloads`, through `moodle_download_file`, and never over an existing file.
+- It writes files only into the folder you chose last, through `moodle_download_file`, and never over an existing file. No folder of yours is written into its code or its entitlements: you choose it in the macOS folder panel that `moodle_choose_folder` opens.
 - Its settings, `config.json`, live in the sandbox container's own Application Support folder, which needs no entitlement.
 
-macOS asks for one permission, the first time a download reaches Downloads: Files & Folders. If the answer was no, turn Downloads on for `moodle-mcp` under System Settings, Privacy & Security, Files & Folders. The error says so.
+A chosen folder is open to the server with everything inside it, so choose the narrowest one that serves. The choice is kept in the sandbox container as a security-scoped bookmark and holds after a restart. Until a folder is chosen, `moodle_download_file` saves nothing and says so. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.moodle-mcp/Data/Library/Application Support` and restart Claude.
 
 ## Log
 
@@ -103,7 +104,7 @@ The tests run against an in-memory transport and token store, with invented cour
 
 ## Known limits
 
-- Run against the real site and the real Keychain: nothing. Every tool was exercised against invented answers, and the sandbox and the Downloads path were proven on a scratch program signed with the same kinds of entitlements, not on this server.
+- Run against the real site and the real Keychain: nothing. Every tool was exercised against invented answers, and the sandbox was proven on a scratch program, not on this server. Saving into a chosen folder was not run.
 - The token is not read-only in itself. It is a mobile-app token with your own permissions on the site, submissions included. This server is what keeps it read-only. Another program that got hold of the token could write with it, including any program signed with your certificate and the same signing identifier, which the Keychain trusts as it trusts this server. If you suspect the token has leaked, log out the mobile app sessions on the site, if it offers that in your profile, and run `login` again.
 - The download request carries the token in the address (`webservice/pluginfile.php?token=…`), which Moodle's file script requires, so the site's own access logs can hold it. The server never returns, logs or prints that address.
 - `moodle_download_file` checks that a file belongs to a module of the course, but not which component or file area it comes from, so Moodle's own permissions decide whether a given file is served.

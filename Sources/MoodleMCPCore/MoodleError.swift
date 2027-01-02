@@ -109,7 +109,7 @@ public enum MoodleError: Error, Equatable, Sendable {
         case .timedOut(let seconds, let writes):
             let effect =
                 writes
-                ? "The file may still have been saved: look in ~/Downloads before trying again."
+                ? "The file may still have been saved: look in the folder chosen last, which moodle_status names, before trying again."
                 : "Nothing was changed, because this tool only reads."
             return """
                 The call did not finish within \(seconds) seconds and was abandoned. \(effect) \
