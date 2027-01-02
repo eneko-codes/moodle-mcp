@@ -18,15 +18,19 @@ public enum MoodleMCPServer {
             catalog: ToolCatalog.all(), tools: FolderChoosing(tools, server: name), log: log)
     }
 
-    public static func makeSession(configuration: Configuration) -> MoodleSession {
+    public static func makeSession(
+        configuration: Configuration, keychain: any KeychainItems = SystemKeychainItems(),
+        transport: any HTTPTransport = URLSessionTransport()
+    ) -> MoodleSession {
         let store: any TokenStore
         if let account = configuration.account, !account.isEmpty, configuration.siteURL != nil {
-            store = KeychainTokenStore(account: account)
+            store = KeychainTokenStore(account: account, items: keychain)
         } else {
             store = UnconfiguredTokenStore()
         }
         let client = MoodleClient(
-            siteURL: configuration.siteURL ?? Configuration.unconfiguredSite, tokenStore: store)
+            siteURL: configuration.siteURL ?? Configuration.unconfiguredSite, tokenStore: store,
+            transport: transport)
         return MoodleSession(client: client, scope: configuration.scope)
     }
 }

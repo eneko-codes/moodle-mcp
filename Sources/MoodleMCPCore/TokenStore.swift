@@ -5,18 +5,41 @@ public protocol TokenStore: Sendable {
     func readToken() throws(MoodleError) -> String
 }
 
+public protocol KeychainItems: Sendable {
+    func copyMatching(_ query: [String: Any], _ result: inout CFTypeRef?) -> OSStatus
+    func add(_ attributes: [String: Any]) -> OSStatus
+    func delete(_ query: [String: Any]) -> OSStatus
+    func disableInteraction()
+}
+
+public struct SystemKeychainItems: KeychainItems {
+    public init() {}
+
+    public func copyMatching(_ query: [String: Any], _ result: inout CFTypeRef?) -> OSStatus {
+        SecItemCopyMatching(query as CFDictionary, &result)
+    }
+
+    public func add(_ attributes: [String: Any]) -> OSStatus { SecItemAdd(attributes as CFDictionary, nil) }
+
+    public func delete(_ query: [String: Any]) -> OSStatus { SecItemDelete(query as CFDictionary) }
+
+    public func disableInteraction() { SecKeychainSetUserInteractionAllowed(false) }
+}
+
 public struct KeychainTokenStore: TokenStore {
     public let service: String
     public let account: String
     public let allowsInteraction: Bool
+    private let items: any KeychainItems
 
     public init(
         service: String = Configuration.keychainService, account: String,
-        allowsInteraction: Bool = false
+        allowsInteraction: Bool = false, items: any KeychainItems = SystemKeychainItems()
     ) {
         self.service = service
         self.account = account
         self.allowsInteraction = allowsInteraction
+        self.items = items
     }
 
     private var baseQuery: [String: Any] {
@@ -33,10 +56,10 @@ public struct KeychainTokenStore: TokenStore {
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         if !allowsInteraction {
             query[kSecUseAuthenticationUI as String] = kSecUseAuthenticationUIFail
-            Self.disableKeychainInteraction()
+            items.disableInteraction()
         }
         var result: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        let status = items.copyMatching(query, &result)
         switch status {
         case errSecSuccess:
             guard let data = result as? Data, let token = String(data: data, encoding: .utf8),
@@ -53,7 +76,7 @@ public struct KeychainTokenStore: TokenStore {
     }
 
     public func writeToken(_ token: String) throws(MoodleError) {
-        let deleteStatus = SecItemDelete(baseQuery as CFDictionary)
+        let deleteStatus = items.delete(baseQuery)
         guard deleteStatus == errSecSuccess || deleteStatus == errSecItemNotFound else {
             throw .keychainFailure(status: deleteStatus)
         }
@@ -61,11 +84,7 @@ public struct KeychainTokenStore: TokenStore {
         attributes[kSecValueData as String] = Data(token.utf8)
         attributes[kSecAttrLabel as String] = service
         attributes[kSecAttrDescription as String] = "Moodle web-service token"
-        let addStatus = SecItemAdd(attributes as CFDictionary, nil)
+        let addStatus = items.add(attributes)
         guard addStatus == errSecSuccess else { throw .keychainFailure(status: addStatus) }
-    }
-
-    private static func disableKeychainInteraction() {
-        SecKeychainSetUserInteractionAllowed(false)
     }
 }

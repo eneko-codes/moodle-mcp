@@ -11,6 +11,34 @@ public enum CommandLineInterface {
         case help
     }
 
+    public struct Surroundings: Sendable {
+        let keychain: any KeychainItems
+        let transport: any HTTPTransport
+        let readLine: @Sendable (_ prompt: String) -> String?
+        let readSecret: @Sendable (_ prompt: String) -> String?
+        let say: @Sendable (_ line: String) -> Void
+
+        public static var terminal: Surroundings {
+            Surroundings(
+                keychain: SystemKeychainItems(), transport: URLSessionTransport(),
+                readLine: { CommandLineInterface.readLine(prompt: $0) },
+                readSecret: { CommandLineInterface.readSecret(prompt: $0) }, say: { print($0) })
+        }
+
+        func confirm(_ question: String) -> Bool {
+            let answer = readLine("\(question) [y/N] ")?.lowercased()
+            return answer == "y" || answer == "yes"
+        }
+
+        func session(_ configuration: Configuration) -> MoodleSession {
+            MoodleMCPServer.makeSession(configuration: configuration, keychain: keychain, transport: transport)
+        }
+
+        func interactiveStore(account: String) -> KeychainTokenStore {
+            KeychainTokenStore(account: account, allowsInteraction: true, items: keychain)
+        }
+    }
+
     public static func parse(_ arguments: [String]) throws(MoodleError) -> Command {
         guard let first = arguments.first else { return .serve }
         let rest = Array(arguments.dropFirst())
@@ -49,101 +77,101 @@ public enum CommandLineInterface {
         """
 
     public static func selftest(
-        discover: Bool, category: Int? = nil, configurationURL: URL = Configuration.defaultURL
+        discover: Bool, category: Int? = nil, configurationURL: URL = Configuration.defaultURL,
+        surroundings: Surroundings = .terminal
     ) async throws(MoodleError) {
         var configuration = try Configuration.load(from: configurationURL)
         guard configuration.siteURL != nil, configuration.account?.isEmpty == false else {
             throw .configuration("No site or account is configured. Run `\(MoodleTools.terminalCommand("login"))` first.")
         }
-        let session = MoodleMCPServer.makeSession(configuration: configuration)
+        let session = surroundings.session(configuration)
         let info = try await session.siteInfo()
-        say("Moodle release: \(info.release ?? "unknown")")
-        say("User id: \(info.userid)")
+        surroundings.say("Moodle release: \(info.release ?? "unknown")")
+        surroundings.say("User id: \(info.userid)")
         let missing = info.missingFunctions
-        say(missing.isEmpty ? "Functions: all granted" : "Functions not granted: \(missing.joined(separator: ", "))")
+        surroundings.say(missing.isEmpty ? "Functions: all granted" : "Functions not granted: \(missing.joined(separator: ", "))")
 
         if discover {
             guard let categoryID = category ?? configuration.discoverCategoryID else {
                 throw .missingArgument("--category")
             }
             let candidates = try await session.courses(inCategory: categoryID)
-            say("\nCourses in category \(categoryID):")
-            for course in candidates { say("  \(course.id)\t\(course.fullname ?? course.shortname ?? "")") }
+            surroundings.say("\nCourses in category \(categoryID):")
+            for course in candidates { surroundings.say("  \(course.id)\t\(course.fullname ?? course.shortname ?? "")") }
             guard !candidates.isEmpty else {
-                say("None. Nothing saved.")
+                surroundings.say("None. Nothing saved.")
                 return
             }
-            guard confirm("Save these \(candidates.count) courses as the allowed list?") else {
-                say("Nothing saved.")
+            guard surroundings.confirm("Save these \(candidates.count) courses as the allowed list?") else {
+                surroundings.say("Nothing saved.")
                 return
             }
             configuration.allowedCourseIDs = candidates.map(\.id)
             configuration.discoverCategoryID = categoryID
             try configuration.save(to: configurationURL)
-            say("Saved to \(configurationURL.path).")
+            surroundings.say("Saved to \(configurationURL.path).")
             return
         }
 
         guard !configuration.allowedCourseIDs.isEmpty else {
-            say("Allowed courses: none yet — run `moodle-mcp selftest --discover`.")
+            surroundings.say("Allowed courses: none yet — run `moodle-mcp selftest --discover`.")
             return
         }
         let tools = MoodleTools(session: session)
-        say("\nAllowed courses (\(ToolCatalog.coursesName)):")
-        say(try await tools.run(ToolCatalog.coursesName, Arguments(nil)).text)
+        surroundings.say("\nAllowed courses (\(ToolCatalog.coursesName)):")
+        surroundings.say(try await tools.run(ToolCatalog.coursesName, Arguments(nil)).text)
     }
 
-    public static func login(account: String?, configurationURL: URL = Configuration.defaultURL) async throws(MoodleError) {
+    public static func login(
+        account: String?, configurationURL: URL = Configuration.defaultURL, surroundings: Surroundings = .terminal
+    ) async throws(MoodleError) {
         var configuration = try Configuration.load(from: configurationURL)
         let site: URL
         if let configured = configuration.siteURL {
             site = configured
         } else {
-            site = try Configuration.parseSiteURL(readLine(prompt: "Moodle site (https://…): ") ?? "")
+            site = try Configuration.parseSiteURL(surroundings.readLine("Moodle site (https://…): ") ?? "")
         }
         let proposed = account ?? configuration.account
-        let entered = readLine(prompt: proposed.map { "Moodle username [\($0)]: " } ?? "Moodle username: ")
+        let entered = surroundings.readLine(proposed.map { "Moodle username [\($0)]: " } ?? "Moodle username: ")
         guard let username = (entered?.isEmpty == false ? entered : proposed), !username.isEmpty else {
             throw .missingArgument("username")
         }
-        guard let password = readSecret(prompt: "Password (not shown, not stored): "), !password.isEmpty else {
+        guard let password = surroundings.readSecret("Password (not shown, not stored): "), !password.isEmpty else {
             throw .missingArgument("password")
         }
-        let loginClient = MoodleClient(siteURL: site, tokenStore: NoTokenStore())
+        let loginClient = MoodleClient(siteURL: site, tokenStore: NoTokenStore(), transport: surroundings.transport)
         let token = try await loginClient.requestToken(username: username, password: password)
-        try KeychainTokenStore(account: username, allowsInteraction: true).writeToken(token)
+        try surroundings.interactiveStore(account: username).writeToken(token)
         configuration.account = username
         configuration.siteURL = site
         try configuration.save(to: configurationURL)
-        say("Token stored in the login keychain (service \(Configuration.keychainService)).")
-        try await verifySilentRead(configuration: configuration)
+        surroundings.say("Token stored in the login keychain (service \(Configuration.keychainService)).")
+        try await verifySilentRead(configuration: configuration, surroundings: surroundings)
     }
 
-    public static func importToken(account: String?, configurationURL: URL = Configuration.defaultURL) async throws(MoodleError) {
+    public static func importToken(
+        account: String?, configurationURL: URL = Configuration.defaultURL, surroundings: Surroundings = .terminal
+    ) async throws(MoodleError) {
         var configuration = try Configuration.load(from: configurationURL)
         guard let username = account ?? configuration.account, !username.isEmpty else {
             throw .missingArgument("--account")
         }
-        say("macOS may ask for the login keychain password to let moodle-mcp read the existing item once.")
-        let token = try KeychainTokenStore(account: username, allowsInteraction: true).readToken()
-        try KeychainTokenStore(account: username, allowsInteraction: true).writeToken(token)
+        surroundings.say("macOS may ask for the login keychain password to let moodle-mcp read the existing item once.")
+        let token = try surroundings.interactiveStore(account: username).readToken()
+        try surroundings.interactiveStore(account: username).writeToken(token)
         configuration.account = username
         try configuration.save(to: configurationURL)
-        say("Item rewritten by this program.")
-        try await verifySilentRead(configuration: configuration)
+        surroundings.say("Item rewritten by this program.")
+        try await verifySilentRead(configuration: configuration, surroundings: surroundings)
     }
 
-    private static func verifySilentRead(configuration: Configuration) async throws(MoodleError) {
-        let session = MoodleMCPServer.makeSession(configuration: configuration)
+    private static func verifySilentRead(
+        configuration: Configuration, surroundings: Surroundings
+    ) async throws(MoodleError) {
+        let session = surroundings.session(configuration)
         let info = try await session.siteInfo()
-        say("Silent read works; the token answers for user id \(info.userid).")
-    }
-
-    static func say(_ line: String) { print(line) }
-
-    private static func confirm(_ question: String) -> Bool {
-        let answer = readLine(prompt: "\(question) [y/N] ")?.lowercased()
-        return answer == "y" || answer == "yes"
+        surroundings.say("Silent read works; the token answers for user id \(info.userid).")
     }
 
     private static func readLine(prompt: String) -> String? {
